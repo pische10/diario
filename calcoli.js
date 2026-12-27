@@ -25,11 +25,12 @@ function leggiMinuti(t) {
 const scriviMinuti = a => a.map(mmss).join("+");
 const somma = a => a.reduce((x, y) => x + y, 0);
 
-// Mentre si scrive: "123" -> "1:23", "1234" -> "12:34"; fino a due cifre sono secondi. Vale per l'ultimo tempo del campo.
-const duePuntiMinuti = t => t.replace(/[\d:]+$/, p => {
-  const c = p.replace(/:/g, "");
-  return c.length < 3 || c.length > 5 ? p : c.slice(0, -2) + ":" + c.slice(-2);
-});
+// Mentre si scrive: "123" -> 1’23”, "1234" -> 12’34”; fino a due cifre sono secondi, chiusi dallo spazio: "48 " -> 48”
+const minutiVivi = (t, cancella) => t.replace(/[\d:.,'’‘′"“”″]+$/, p => {
+  let c = p.replace(/\D/g, "");
+  if (cancella) { if (!/’\d\d$/.test(p)) return p; c = c.slice(0, -1); } // tolte le virgolette: va via anche l'ultima cifra
+  return c.length > 5 || (c.length < 3 && !cancella) ? p : c.length < 3 ? c : c.slice(0, -2) + "’" + c.slice(-2) + "”";
+}).replace(/(^|[\s+])(\d{1,2})([\s+])$/, "$1$2”$3");
 // Mentre si scrive: "15" -> "15:", "155" -> "15:5", "9" -> "9:"
 function duePuntiOra(t) {
   const m = t.match(/^(\d{1,2})[:.,]+(\d*)/);
@@ -99,4 +100,4 @@ function giornoNuovo(S, oggi) {
 const isoLocale = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const dataIt = s => (s || "").split("-").reverse().join("-");
 const licenziato = (x, g) => x.l || ((x.n || x.t) ? g.fine : "");
-if (typeof module !== "undefined") module.exports = { leggiMinuti, scriviMinuti, leggiOra, duePuntiOra, duePuntiMinuti, calcola, giornoNuovo, persone, mmss };
+if (typeof module !== "undefined") module.exports = { leggiMinuti, scriviMinuti, leggiOra, duePuntiOra, minutiVivi, calcola, giornoNuovo, persone, mmss };

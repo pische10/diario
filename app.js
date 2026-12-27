@@ -100,12 +100,13 @@ function controlla(e) {
   e.setAttribute("aria-invalid", v === null); return v;
 }
 F.addEventListener("input", ev => {
-  const e = ev.target, k = e.dataset.k; if (!k || k === "n") return;
+  const e = ev.target, k = e.dataset.k, t = e.dataset.t; if (!k || k === "n") return;
   if (e.tagName === "TEXTAREA") { if (/\n/.test(e.value) && !k.startsWith("note")) e.value = e.value.replace(/\n/g, " "); alza(e); }
+  if (t === "min" && ev.inputType === "deleteContentBackward" && e.selectionStart === e.value.length) { const v = minutiVivi(e.value, true); if (v !== e.value) e.value = v; }
   if (/^insert/.test(ev.inputType || "") && !ev.isComposing && e.selectionStart === e.value.length) {
     const oraNota = k.match(/^note\.(\d+)\.o$/), resto = oraNota && e.value.match(/^([\d:.,-]*)([^\d:.,-][^]*)$/);
     if (resto) return passaAlTesto(oraNota[1], resto[1], resto[2]);
-    const f = { ora: duePuntiOra, min: duePuntiMinuti }[e.dataset.t], v = f ? f(e.value) : e.value;
+    const f = { ora: duePuntiOra, min: minutiVivi }[t], v = f ? f(e.value) : e.value;
     if (v !== e.value) e.value = v;
   }
   scrivi(k, e.value); e.classList.remove("err"); delete S.bozza;
@@ -120,7 +121,7 @@ F.addEventListener("change", ev => {
   const e = ev.target, k = e.dataset.k, t = e.dataset.t; if (!k) return;
   if (t) {
     const v = controlla(e);
-    if (v === null) { avvisa({ ora: "Orario non chiaro. Scrivi solo le cifre, per esempio 930 per le 09:30.", min: "Minutaggio non chiaro. Scrivi solo le cifre: 48 sono 48 secondi, 123 è 1:23. Metti uno spazio tra una scena e l’altra.", num: "Qui va solo un numero." }[t]); return; }
+    if (v === null) { avvisa({ ora: "Orario non chiaro. Scrivi solo le cifre, per esempio 930 per le 09:30.", min: "Minutaggio non chiaro. Scrivi solo le cifre: 48 sono 48 secondi, 123 è 1’23”. Metti uno spazio tra una scena e l’altra.", num: "Qui va solo un numero." }[t]); return; }
     e.value = v; if (k === "n") return cambiaNumero(+v); scrivi(k, v);
   }
   if (k === "data") { const o = $("scelta").selectedOptions[0]; o.textContent = `N° ${S.aperta} · ${dataIt(g.data)}`; }
