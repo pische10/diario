@@ -149,7 +149,6 @@ function nota(e) {
   const x = g.note[i];
   if (x && /^fine riprese\.?$/i.test(x.t.trim()) && x.o && !g.fine && leggiOra(x.o)) { g.fine = $("f-fine").value = leggiOra(x.o); avvisa(`Fine riprese: ${g.fine}, scritto anche in alto.`); }
 }
-const adesso = () => { const d = new Date(); return isoLocale(d) === g.data ? String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0") : ""; };
 function ridisegnaNote(i, dove) {
   $("note").innerHTML = g.note.map((_, j) => rigaNota(j)).join(""); $("note").querySelectorAll("textarea").forEach(alza);
   const c = $(`f-note-${i}-${dove}`); c.focus(); c.setSelectionRange(c.value.length, c.value.length);
@@ -161,7 +160,7 @@ F.addEventListener("keydown", ev => {
     ev.preventDefault();
     if (m && m[2] === "t") {
       const i = +m[1]; nota(e); if (!g.note[i].t && !g.note[i].o) return;
-      const o = adesso(); g.note.splice(i + 1, 0, { o, t: "" }); salva(); aggiorna(); return ridisegnaNote(i + 1, o ? "t" : "o");
+      g.note.splice(i + 1, 0, { o: "", t: "" }); salva(); aggiorna(); return ridisegnaNote(i + 1, "o"); // l'ora la scrive lei
     }
     const tutti = [...F.querySelectorAll("input,textarea")]; tutti[tutti.indexOf(e) + 1]?.focus();
   } else if (ev.key === "Backspace" && m && m[2] === "t" && !e.value && g.note.length > 1) {
@@ -203,8 +202,7 @@ function suggerisci(e) {
 }
 sug.addEventListener("pointerdown", ev => ev.preventDefault()); sug.addEventListener("mousedown", ev => ev.preventDefault());
 F.addEventListener("focusin", ev => {
-  const e = ev.target, m = (e.dataset.k || "").match(/^note\.(\d+)\.t$/);
-  if (m && !g.note[m[1]].o && !e.value) { const o = adesso(); if (o) { g.note[m[1]].o = $(`f-note-${m[1]}-o`).value = o; } }
+  const e = ev.target;
   if (e.dataset.t) e.select?.(); suggerisci(e);
 });
 F.addEventListener("focusout", chiudiSug);
