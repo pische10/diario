@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<title>Diario di lavorazione</title>
+<meta name="claude:search" content="Diario di lavorazione giornaliero per la segretaria di edizione: una pagina bianca uguale al modulo su carta, in cui si tocca un campo e si scrive. Minutaggi, inquadrature, precedenti e totali si calcolano da soli, ogni giornata resta salvata e si scarica in PDF. Simile a un daily production report o a un modulo compilabile.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="DDL">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#0b4f7d">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icona-180.png"><link rel="icon" href="icona-180.png">
+<link rel="stylesheet" href="stile.css"></head><body>
+<header id="bar">
+  <button id="prima" aria-label="Giornata precedente">‹</button>
+  <select id="scelta" aria-label="Giornata"></select>
+  <button id="dopo" aria-label="Giornata successiva">›</button>
+  <button id="nuova">Nuova giornata</button>
+  <button id="pdf" class="pieno">PDF</button>
+  <button id="altro" aria-label="Altro" aria-expanded="false">⋯</button>
+  <div id="menu" hidden>
+    <div id="film"></div>
+    <button id="nuovoFilmApri">Nuovo film</button>
+    <button id="salva">Salva una copia di tutto</button>
+    <button id="carica">Carica una copia</button>
+    <button id="elimina">Elimina questa giornata</button>
+  </div>
+  <input type="file" id="file" accept=".json,application/json" hidden>
+</header>
+<section id="benvenuto" hidden><p>Per iniziare, carica il file con i dati della produzione.</p><button id="caricaDati">Carica i dati</button><button id="iniziaFilm">Inizia un nuovo film</button></section>
+<form id="nuovoFilm" hidden autocomplete="off">
+  <p>Nuovo film</p>
+  <label>Titolo<input id="nfTitolo" maxlength="80"></label>
+  <label>Numero di episodi<input id="nfEpisodi" inputmode="numeric" maxlength="2" value="8"><small>Se non è una serie, scrivi 1.</small></label>
+  <label class="largo">Attori principali, uno per riga<textarea id="nfAttori" rows="4"></textarea><small>Facoltativo: serve solo per suggerire i nomi. La troupe si scrive sul foglio, una volta sola.</small></label>
+  <button id="nfCrea" type="submit">Crea</button><button id="nfAnnulla" type="button">Annulla</button>
+</form>
+<main id="foglio"></main>
+<div id="sug" hidden></div>
+<div id="avviso" role="status" hidden></div>
+<script src="lib/jspdf.umd.min.js"></script>
+<script src="lib/jspdf.plugin.autotable.min.js"></script>
+<script src="lib/caratteri.js"></script>
+<script src="calcoli.js"></script>
+<script src="pdf.js"></script>
+<script src="app.js"></script>
+</body></html>
