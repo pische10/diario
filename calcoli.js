@@ -25,13 +25,28 @@ function leggiMinuti(t) {
 const scriviMinuti = a => a.map(mmss).join("+");
 const somma = a => a.reduce((x, y) => x + y, 0);
 
-// "930", "9.30", "09:30" -> "09:30"; "-" resta; null se non si capisce
+// Mentre si scrive: "123" -> "1:23", "1234" -> "12:34"; fino a due cifre sono secondi. Vale per l'ultimo tempo del campo.
+const duePuntiMinuti = t => t.replace(/[\d:]+$/, p => {
+  const c = p.replace(/:/g, "");
+  return c.length < 3 || c.length > 5 ? p : c.slice(0, -2) + ":" + c.slice(-2);
+});
+// Mentre si scrive: "15" -> "15:", "155" -> "15:5", "9" -> "9:"
+function duePuntiOra(t) {
+  const m = t.match(/^(\d{1,2})[:.,]+(\d*)/);
+  if (m) return m[1] + ":" + m[2].slice(0, 2);
+  const c = t.replace(/\D/g, "");
+  if (!c || t[0] === "-") return t;
+  const n = +c[0] > 2 || +c.slice(0, 2) > 23 ? 1 : 2;
+  return c.length < n ? c : c.slice(0, n) + ":" + c.slice(n, n + 2);
+}
+
+// "930", "9.30", "9:3", "09:30" -> "09:30"; "-" resta; null se non si capisce
 function leggiOra(t) {
   t = String(t || "").trim();
   if (!t || t === "-") return t;
-  const m = t.match(/^(\d{1,2})[:.,]?(\d{2})$/) || t.match(/^(\d{1,2})()$/);
-  if (!m || +m[1] > 23 || +(m[2] || 0) > 59) return null;
-  return m[1].padStart(2, "0") + ":" + (m[2] || "00");
+  const m = t.match(/^(\d{1,2})[:.,]?(\d{2})$/) || t.match(/^(\d{1,2})(?:[:.,](\d?))?$/);
+  const minuti = (m?.[2] || "").padEnd(2, "0");
+  return !m || +m[1] > 23 || +minuti > 59 ? null : m[1].padStart(2, "0") + ":" + minuti;
 }
 
 const scene = t => String(t || "").split(/[-–,;\s]+/).filter(Boolean);
@@ -84,4 +99,4 @@ function giornoNuovo(S, oggi) {
 const isoLocale = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const dataIt = s => (s || "").split("-").reverse().join("-");
 const licenziato = (x, g) => x.l || ((x.n || x.t) ? g.fine : "");
-if (typeof module !== "undefined") module.exports = { leggiMinuti, scriviMinuti, leggiOra, calcola, giornoNuovo, persone, mmss };
+if (typeof module !== "undefined") module.exports = { leggiMinuti, scriviMinuti, leggiOra, duePuntiOra, duePuntiMinuti, calcola, giornoNuovo, persone, mmss };

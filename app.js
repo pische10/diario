@@ -102,6 +102,12 @@ function controlla(e) {
 F.addEventListener("input", ev => {
   const e = ev.target, k = e.dataset.k; if (!k || k === "n") return;
   if (e.tagName === "TEXTAREA") { if (/\n/.test(e.value) && !k.startsWith("note")) e.value = e.value.replace(/\n/g, " "); alza(e); }
+  if (/^insert/.test(ev.inputType || "") && !ev.isComposing && e.selectionStart === e.value.length) {
+    const oraNota = k.match(/^note\.(\d+)\.o$/), resto = oraNota && e.value.match(/^([\d:.,-]*)([^\d:.,-][^]*)$/);
+    if (resto) return passaAlTesto(oraNota[1], resto[1], resto[2]);
+    const f = { ora: duePuntiOra, min: duePuntiMinuti }[e.dataset.t], v = f ? f(e.value) : e.value;
+    if (v !== e.value) e.value = v;
+  }
   scrivi(k, e.value); e.classList.remove("err"); delete S.bozza;
   if (k === "titolo") { for (const d of Object.values(S.giorni)) d.titolo = e.value; largoTitolo(); }
   if (/^note\.\d+\.t$/.test(k) && e.selectionStart === e.value.length) nota(e);
@@ -114,7 +120,7 @@ F.addEventListener("change", ev => {
   const e = ev.target, k = e.dataset.k, t = e.dataset.t; if (!k) return;
   if (t) {
     const v = controlla(e);
-    if (v === null) { avvisa({ ora: "Orario non chiaro. Scrivi per esempio 930 oppure 09:30.", min: "Minutaggio non chiaro. Scrivi per esempio 48, 123 oppure 1.23, con uno spazio tra una scena e l’altra.", num: "Qui va solo un numero." }[t]); return; }
+    if (v === null) { avvisa({ ora: "Orario non chiaro. Scrivi solo le cifre, per esempio 930 per le 09:30.", min: "Minutaggio non chiaro. Scrivi solo le cifre: 48 sono 48 secondi, 123 è 1:23. Metti uno spazio tra una scena e l’altra.", num: "Qui va solo un numero." }[t]); return; }
     e.value = v; if (k === "n") return cambiaNumero(+v); scrivi(k, v);
   }
   if (k === "data") { const o = $("scelta").selectedOptions[0]; o.textContent = `N° ${S.aperta} · ${dataIt(g.data)}`; }
@@ -126,10 +132,19 @@ function cambiaNumero(n) {
   if (!n || S.giorni[n]) { $("f-n").value = S.aperta; return avvisa(n ? `La giornata ${n} esiste già.` : "Scrivi il numero della giornata."); }
   S.giorni[n] = g; delete S.giorni[S.aperta]; S.aperta = n; salva(); disegna();
 }
+// Nell'ora di una nota, uno spazio o una lettera portano al testo
+function passaAlTesto(i, ora, resto) {
+  const o = $(`f-note-${i}-o`), t = $(`f-note-${i}-t`), v = resto.trimStart(); delete S.bozza;
+  o.value = duePuntiOra(ora); const pronta = controlla(o);
+  if (pronta === null) avvisa("Orario non chiaro. Scrivi solo le cifre, per esempio 930 per le 09:30."); else o.value = pronta;
+  scrivi(`note.${i}.o`, o.value);
+  if (v) { t.value = t.value ? t.value + " " + v : v[0].toUpperCase() + v.slice(1); scrivi(`note.${i}.t`, t.value); alza(t); }
+  t.focus(); t.setSelectionRange(t.value.length, t.value.length); salva(); suggerisci(t);
+}
 // "1552 Giriamo..." -> l'ora va al suo posto. Un numero come 343 resta: è una scena.
 function nota(e) {
-  const i = e.dataset.k.split(".")[1], m = e.value.match(/^\s*(\d{1,2}[:.]\d{2}|\d{4}|[6-9]\d{2})\s+(?=\S)/), o = m && leggiOra(m[1]);
-  if (o) { e.value = e.value.slice(m[0].length); scrivi(`note.${i}.t`, e.value); scrivi(`note.${i}.o`, o); $(`f-note-${i}-o`).value = o; alza(e); }
+  const i = e.dataset.k.split(".")[1], m = e.value.match(/^\s*(\d{1,2}[:.]\d{2}|\d{4}|[6-9]\d{2})\s+/), o = m && leggiOra(m[1]);
+  if (o) { e.value = e.value.slice(m[0].length); scrivi(`note.${i}.t`, e.value); scrivi(`note.${i}.o`, o); $(`f-note-${i}-o`).value = o; controlla($(`f-note-${i}-o`)); alza(e); }
   const x = g.note[i];
   if (x && /^fine riprese\.?$/i.test(x.t.trim()) && x.o && !g.fine && leggiOra(x.o)) { g.fine = $("f-fine").value = leggiOra(x.o); avvisa(`Fine riprese: ${g.fine}, scritto anche in alto.`); }
 }
@@ -155,9 +170,10 @@ F.addEventListener("keydown", ev => {
 
 // ---- suggerimenti: si toccano se servono, si ignorano se no
 function chiudiSug() { sug.hidden = true; sug.replaceChildren(); }
+// Prima il cast in ordine di ID del PdL, poi chi è stato aggiunto a mano nelle giornate
 function attoriNoti() {
-  const v = new Set(); for (const n of ordineGiorni(S).reverse()) for (const a of S.giorni[n].att) if (a?.n && n !== S.aperta) v.add(a.n);
-  S.cast.forEach(c => v.add(c)); return [...v];
+  const v = new Set(S.cast); for (const n of ordineGiorni(S)) for (const a of S.giorni[n].att) if (a?.n && n !== S.aperta) v.add(a.n);
+  return [...v];
 }
 const semplice = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 function voci(e) {
@@ -262,7 +278,11 @@ hot?.ready ? hot.ready(avvia) : avvia(hot?.data);
 addEventListener("resize", () => { F.querySelectorAll("textarea").forEach(alza); chiudiSug(); });
 if (self === top && "serviceWorker" in navigator && /^https?:/.test(location.protocol)) {
   navigator.storage?.persist?.().catch(() => {});
-  navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(() => {
+  // Versione nuova: arriva da sola quando c'è rete, si apre con un tocco. I diari non si toccano.
+  const aggiornabile = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange", () => aggiornabile && avvisa("C’è una versione nuova del diario.", "Aggiorna", () => location.reload()));
+  document.addEventListener("visibilitychange", () => document.hidden || navigator.serviceWorker.getRegistration().then(r => r?.update()).catch(() => {}));
+  navigator.serviceWorker.register("sw.js").then(r => { if (aggiornabile) r.update().catch(() => {}); return navigator.serviceWorker.ready; }).then(() => {
     try { if (localStorage.getItem("ddl-rete")) return; localStorage.setItem("ddl-rete", "1"); } catch { return; }
     avvisa("Il diario ora si apre anche senza rete.");
   }).catch(() => {});
